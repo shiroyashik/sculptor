@@ -10,9 +10,8 @@ use tokio::{
 use uuid::Uuid;
 
 use crate::{
-    api::errors::internal_and_log,
-    auth::Token, utils::{calculate_file_sha256, format_uuid},
-    ApiError, ApiResult, AppState, AVATARS_VAR
+    AVATARS_VAR, ApiError, ApiResult, AppState, api::errors::internal_and_log,
+    auth::{PrideBadge, Token}, utils::{calculate_file_sha256, format_uuid}
 };
 use super::websocket::S2CMessage;
 
@@ -35,28 +34,10 @@ pub async fn user_info(
         "rank": userinfo.rank,
         "equipped": [],
         "lastUsed": userinfo.last_used,
-        "equippedBadges": {
-            "special": [0,0,0,0,0,0],
-            "pride": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-        },
+        "equippedBadges": &userinfo.equipped_badges,
         "version": userinfo.version,
         "banned": userinfo.banned
     });
-
-    if let Some(settings) = state.config.read().await.advanced_users.clone().get(&uuid) {
-        let badges = user_info_response
-            .get_mut("equippedBadges")
-            .and_then(Value::as_object_mut)
-            .unwrap();
-        badges.append(
-            json!({
-                "special": settings.special,
-                "pride": settings.pride
-            })
-            .as_object_mut()
-            .unwrap(),
-        )
-    }
 
     if fs::metadata(&avatar_file).await.is_ok() {
         if let Some(equipped) = user_info_response
@@ -130,6 +111,7 @@ pub async fn delete_avatar(Token(token): Token, State(state): State<AppState>) -
     Ok("ok".to_string())
 }
 
+/// Send "update userinfo" to player and his subscribers
 pub async fn send_event(state: &AppState, uuid: &Uuid) {
     // To user subscribers
     if let Some(broadcast) = state.subscribes.get(uuid) {
@@ -147,4 +129,39 @@ pub async fn send_event(state: &AppState, uuid: &Uuid) {
     } else {
         debug!("[WebSocket] Failed to send Event! Can't find UUID: {uuid}")
     };
+}
+
+pub async fn temp_badges(
+    Token(token): Token,
+    State(state): State<AppState>,
+    body: String,
+) -> ApiResult<String> {
+    let index = {
+        let s = body.trim();
+        if s.is_empty() || s.eq_ignore_ascii_case("null") {
+            None
+        } else {
+            s.parse::<usize>().ok()
+        }
+    };
+
+    let (uid, mut badges) = {
+        let Some(user) = state.user_manager.get(&token) else {
+            return Ok("ok".to_string());
+        };
+        tracing::info!("{} ({}) trying to set badge", user.uuid, user.nickname);
+        (user.uuid.clone(), user.equipped_badges.clone())
+    };
+
+    if let Some(index) = index {
+        let badge = PrideBadge::from_index(index).ok_or(ApiError::BadRequest)?;
+        let _ = badges.equip_pride(badge);
+    } else {
+        let _ = badges.unequip_pride();
+    }
+
+    state.user_manager.update_badges(&uid, badges);
+    send_event(&state, &uid).await;
+
+    Ok("ok".to_string())
 }

@@ -9,13 +9,11 @@ use base64::prelude::*;
 use chrono::prelude::*;
 use notify::{Event, Watcher};
 use ring::digest::{self, digest};
-use tokio::{io::AsyncReadExt, sync::RwLock};
+use tokio::io::AsyncReadExt;
 use uuid::Uuid;
 
 use crate::{
-    UManager,
-    auth::Userinfo,
-    state::{AppState, BannedPlayer, Config},
+    UManager, api::figura::SessionMessage, auth::{EquippedBadges, Userinfo}, state::{AppState, BannedPlayer, Config},
 };
 
 pub async fn heartbeat_monitor(state: AppState) {
@@ -50,14 +48,37 @@ pub async fn heartbeat_monitor(state: AppState) {
     }
 }
 
-pub async fn update_advanced_users(
-    path: PathBuf,
-    umanager: Arc<UManager>,
-    sessions: Arc<
-        dashmap::DashMap<Uuid, tokio::sync::mpsc::Sender<crate::api::figura::SessionMessage>>,
-    >,
-    config: Arc<RwLock<Config>>,
-) {
+fn to_fixed(src: &[u8], out: &mut [u8]) {
+    for (dst, &v) in out.iter_mut().zip(src) { 
+        *dst = u8::from(v != 0);
+    }
+}
+
+pub async fn apply_advanced_users(state: &AppState, config: &Config) -> Vec<String> {
+    let mut names = Vec::with_capacity(config.advanced_users.len());
+    for (uuid, userdata) in &config.advanced_users {
+        let mut badges = EquippedBadges::default();
+        to_fixed(&userdata.special, &mut badges.special);
+        to_fixed(&userdata.pride, &mut badges.pride);
+        names.push(userdata.username.clone());
+        let userinfo = Userinfo {
+            uuid: *uuid, nickname: userdata.username.clone(),
+            banned: userdata.banned, equipped_badges: badges, ..Default::default()
+        };
+        state.user_manager.insert_user(*uuid, userinfo.clone());
+        // overrides temp_badges
+        state.user_manager.update_badges(uuid, badges);
+        if userdata.banned {
+            state.user_manager.ban(&userinfo);                
+            if let Some(tx) = state.session.get(uuid) { let _ = tx.send(SessionMessage::Banned).await; }            
+        } else {
+            state.user_manager.unban(uuid);
+        }
+    }
+    names
+}
+
+pub async fn update_advanced_users(state: AppState, path: PathBuf) {
     let (tx, mut rx) = tokio::sync::mpsc::channel::<notify::Result<Event>>(1);
     tx.send(Ok(notify::Event::default())).await.unwrap();
     let mut watcher = notify::PollWatcher::new(
@@ -70,46 +91,15 @@ pub async fn update_advanced_users(
     watcher
         .watch(&path, notify::RecursiveMode::NonRecursive)
         .unwrap();
-
-    let mut first_time = true;
     while rx.recv().await.is_some() {
         let new_config = Config::parse(path.clone());
-        let mut config = config.write().await;
-
-        if new_config != *config || first_time {
-            if !first_time {
-                tracing::info!("Server configuration modification detected!")
-            }
-            first_time = false;
-            *config = new_config;
-            let users: Vec<(Uuid, Userinfo)> = config
-                .advanced_users
-                .iter()
-                .map(|(uuid, userdata)| {
-                    (
-                        *uuid,
-                        Userinfo {
-                            uuid: *uuid,
-                            nickname: userdata.username.clone(),
-                            banned: userdata.banned,
-                            ..Default::default()
-                        },
-                    )
-                })
-                .collect();
-
-            for (uuid, userinfo) in users {
-                umanager.insert_user(uuid, userinfo.clone());
-                if userinfo.banned {
-                    umanager.ban(&userinfo);
-                    if let Some(tx) = sessions.get(&uuid) {
-                        let _ = tx.send(crate::api::figura::SessionMessage::Banned).await;
-                    }
-                } else {
-                    umanager.unban(&uuid);
-                }
-            }
+        if *state.config.read().await == new_config { 
+            continue; 
         }
+        let names = apply_advanced_users(&state, &new_config).await;
+        *state.config.write().await = new_config;
+        tracing::info!(advanced_users = if names.is_empty() { String::from("-") } else { names.join(", ") },
+            "Server configuration modification detected!");
     }
 }
 

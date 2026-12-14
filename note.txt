@@ -26,33 +26,34 @@ Special badges
 4 Спасибо за поддержку                | Thank you for supporting the Figura mod!
 5 Переводчик                          | Figura mod Translator!
 6 Художник текстур мода               | Figura mod Texture Artist!
+7 Увековеченный аватар Figura!        | Immortalized Figura Avatar!
 
 Pride badges
-1  Агендерный
-2  Ароэйс
-3  Ароматик
-4  Асексуал
-5  Бигендер
-6  Бисексуал
-7  Демибой
-8  Демигендер
-9  Демигирл
-10 Демироматик
-11 Демисексуал
-12 Инвалидности
-13 Финсексуал
-14 Гей Мужчины
-15 Гендерфай
-16 Гендерфлюид
-17 Гендерквир
-18 Интерсекс
-19 Лесбиянка
-20 Небинар
-21 Пансексуал
-22 Плюрал
-23 Полисексуал
-24 Прайд
-25 Трансгендер
+1  Агендерный   | Agender
+2  Ароэйс       | Aroace
+3  Ароматик     | Aromatic
+4  Асексуал     | Asexual
+5  Бигендер     | Bigender
+6  Бисексуал    | Bisexual
+7  Демибой      | Demiboy
+8  Демигендер   | Demigender
+9  Демигирл     | Demigirl
+10 Демироматик  | Demiromantic
+11 Демисексуал  | Demisexual
+12 Инвалидности | Disability
+13 Финсексуал   | Finsexual
+14 Гей Мужчины  | Gay Man
+15 Гендерфай    | Genderfae
+16 Гендерфлюид  | Genderfluid
+17 Гендерквир   | Genderqueer
+18 Интерсекс    | Intersex
+19 Лесбиянка    | Lesbian
+20 Небинар      | Non-Binary
+21 Пансексуал   | Pansexual
+22 Плюрал       | Plural
+23 Полисексуал  | Polysexual
+24 Прайд        | Pride
+25 Трансгендер  | Transgender
 
 Toast
 0 Blue (Default)

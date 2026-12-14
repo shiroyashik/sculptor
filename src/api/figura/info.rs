@@ -44,7 +44,7 @@ pub async fn limits(State(state): State<AppState>) -> Json<Value> {
             "maxAvatarSize": state.max_avatar_size * 1000,
             "maxAvatars": state.max_avatars,
             "allowedBadges": {
-                "special": [0,0,0,0,0,0],
+                "special": [0,0,0,0,0,0,0],
                 "pride": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
             }
         }

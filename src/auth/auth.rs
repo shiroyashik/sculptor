@@ -9,7 +9,7 @@ use thiserror::Error;
 use tracing::{debug, error, instrument, trace, warn};
 use uuid::Uuid;
 
-use crate::{ApiError, ApiResult, AppState};
+use crate::{ApiError, ApiResult, AppState, auth::EquippedBadges};
 
 use super::types::*;
 
@@ -234,6 +234,7 @@ impl UManager {
         self.registered.entry(uuid)
             .and_modify(|exist| {
                 if !userinfo.nickname.is_empty() { exist.nickname = userinfo.nickname };
+                if !userinfo.equipped_badges.is_empty() { exist.equipped_badges = userinfo.equipped_badges; }
                 if !userinfo.auth_provider.is_empty() { exist.auth_provider = userinfo.auth_provider };
                 if userinfo.rank != Userinfo::default().rank { exist.rank = userinfo.rank };
                 if userinfo.token.is_some() { exist.token = userinfo.token };
@@ -264,6 +265,11 @@ impl UManager {
         if let Some(mut user) = self.registered.get_mut(uuid) {
             user.banned = false;
         };
+    }
+    pub fn update_badges(&self, uuid: &Uuid, badges: EquippedBadges) {
+        if let Some(mut c) = self.registered.get_mut(uuid) {
+            c.equipped_badges = badges
+        }
     }
     pub fn _is_authenticated(&self, token: &String) -> bool {
         self.authenticated.contains_key(token)

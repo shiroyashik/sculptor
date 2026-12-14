@@ -207,11 +207,13 @@ async fn app(http_client: reqwest::Client) -> Result<bool> {
     };
 
     // Automatic update of configuration/ban list while the server is running
+    let names = apply_advanced_users(&state, &config).await;
+    if !names.is_empty() {
+        tracing::debug!("Advanced users: {}", names.join(", "));
+    }
     tokio::spawn(update_advanced_users(
-        CONFIG_VAR.clone().into(),
-        Arc::clone(&state.user_manager),
-        Arc::clone(&state.session),
-        Arc::clone(&state.config),
+        state.clone(),
+        CONFIG_VAR.clone().into()
     ));
     // Blacklist auto update
     if config.mc_folder.exists() {
@@ -239,7 +241,8 @@ async fn app(http_client: reqwest::Client) -> Result<bool> {
             "/avatar",
             put(api_profile::upload_avatar).layer(DefaultBodyLimit::max(limit)),
         )
-        .route("/avatar", delete(api_profile::delete_avatar));
+        .route("/avatar", delete(api_profile::delete_avatar))
+        .route("/temp_badges", post(api_profile::temp_badges));
 
     let app = Router::new()
         .nest("/api", api)

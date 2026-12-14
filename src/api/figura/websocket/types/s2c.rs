@@ -3,12 +3,18 @@ use std::convert::{TryFrom, TryInto};
 
 use uuid::Uuid;
 
+/// Auth - Sends after token from client and says: Token OK. Let it rock homie!
+/// Ping - Func call from someone's avatar
+/// Event - Updates avatar for other players
+/// Toast - Your AD on player's screen corner :D (see note.txt)
+/// Chat - Your AD in player's chat :D
+/// Notice - It shows Toasts depends on contains: 0 = "ping size too big"; 1 = "too many pings".
 #[repr(u8)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum S2CMessage {
     Auth = 0,
     Ping(Uuid, u32, bool, Vec<u8>) = 1,
-    Event(Uuid) = 2, // Updates avatar for other players
+    Event(Uuid) = 2,
     Toast(u8, String, Option<String>) = 3,
     Chat(String) = 4,
     Notice(u8) = 5,

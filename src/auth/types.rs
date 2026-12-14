@@ -2,6 +2,8 @@ use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::auth::EquippedBadges;
+
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Userinfo {
@@ -9,6 +11,7 @@ pub struct Userinfo {
     pub nickname: String,
     pub rank: String,
     pub last_used: String,
+    pub equipped_badges: EquippedBadges,
     pub auth_provider: AuthProvider,
     pub token: Option<String>,
     pub version: String,
@@ -22,6 +25,7 @@ impl Default for Userinfo {
             nickname: Default::default(),
             rank: "default".to_string(),
             last_used: Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+            equipped_badges: EquippedBadges::default(),
             auth_provider: Default::default(),
             token: Default::default(),
             version: "0.1.4+1.20.1".to_string(),

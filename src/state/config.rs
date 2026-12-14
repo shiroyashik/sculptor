@@ -67,9 +67,9 @@ pub struct AdvancedUsers {
     #[serde(default)]
     pub banned: bool,
     #[serde(default)]
-    pub special: [u8; 6],
+    pub special: Vec<u8>,
     #[serde(default)]
-    pub pride: [u8; 25],
+    pub pride: Vec<u8>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
